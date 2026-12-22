@@ -1,0 +1,107 @@
+"use client";
+
+import { FormEvent, useState } from "react";
+import Script from "next/script";
+import { Bento } from "@/components/ui/Bento";
+
+type Errors = Partial<Record<"name" | "email" | "title" | "description", string>>;
+
+const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+function resetSpamCheck() {
+  (window as Window & { turnstile?: { reset: () => void } }).turnstile?.reset();
+}
+
+export function RequestForm() {
+  const [errors, setErrors] = useState<Errors>({});
+  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const [message, setMessage] = useState("");
+
+  function validate(data: FormData): Errors {
+    const e: Errors = {};
+    const name = String(data.get("name") || "").trim();
+    const email = String(data.get("email") || "").trim();
+    const title = String(data.get("title") || "").trim();
+    const description = String(data.get("description") || "").trim();
+    if (name.length < 2) e.name = "Please enter your name.";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) e.email = "Enter a valid email address.";
+    if (title.length < 3) e.title = "Give your project a short title.";
+    if (description.length < 30) e.description = "Describe the project in at least 30 characters.";
+    return e;
+  }
+
+  async function onSubmit(ev: FormEvent<HTMLFormElement>) {
+    ev.preventDefault();
+    const form = ev.currentTarget;
+    const data = new FormData(form);
+    const e = validate(data);
+    setErrors(e);
+    if (Object.keys(e).length) return;
+
+    setStatus("sending");
+    try {
+      const res = await fetch("/api/enquiries", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(Object.fromEntries(data.entries())),
+      });
+      if (!res.ok) throw new Error(`Request failed (${res.status})`);
+      setStatus("sent");
+      setMessage("Thanks. We’ll review your request and reply within two working days.");
+      form.reset();
+    } catch (err) {
+      setStatus("error");
+      setMessage("We couldn’t send your request. Please try again or email projectwala45@gmail.com.");
+    } finally {
+      resetSpamCheck();
+    }
+  }
+
+  const field = (name: keyof Errors) => errors[name] && <p className="mt-1.5 text-xs text-editorial-deep">{errors[name]}</p>;
+
+  return (
+    <>
+    {turnstileSiteKey && <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js" strategy="afterInteractive" />}
+    <form onSubmit={onSubmit} noValidate className="grid gap-5 md:grid-cols-3" aria-label="Project request">
+      <Bento className="md:col-span-2 grid gap-5 sm:grid-cols-2">
+        <div><label className="label" htmlFor="name">Name *</label><input id="name" name="name" className="input" autoComplete="name" />{field("name")}</div>
+        <div><label className="label" htmlFor="email">Email *</label><input id="email" name="email" type="email" className="input" autoComplete="email" />{field("email")}</div>
+        <div className="sm:col-span-2"><label className="label" htmlFor="title">Project title *</label><input id="title" name="title" className="input" />{field("title")}</div>
+        <div><label className="label" htmlFor="domain">Domain</label>
+          <select id="domain" name="domain" className="input"><option>Education</option><option>E-commerce</option><option>Healthcare</option><option>Business</option><option>Lifestyle</option><option>Other</option></select>
+        </div>
+        <div><label className="label" htmlFor="deadline">Deadline</label><input id="deadline" name="deadline" type="date" className="input" /></div>
+        <div className="sm:col-span-2"><label className="label" htmlFor="description">Description *</label><textarea id="description" name="description" rows={5} className="input" />{field("description")}</div>
+        <div className="sm:col-span-2"><label className="label" htmlFor="features">Required features</label><textarea id="features" name="features" rows={3} className="input" placeholder="e.g. login, dashboard, file upload" /></div>
+        <div><label className="label" htmlFor="technologies">Preferred technologies</label><input id="technologies" name="technologies" className="input" /></div>
+        <div><label className="label" htmlFor="budget">Budget range</label>
+          <select id="budget" name="budget" className="input"><option>Under $500</option><option>$500–$1,000</option><option>$1,000–$3,000</option><option>$3,000+</option><option>Not sure yet</option></select>
+        </div>
+        <div><label className="label" htmlFor="assistance">Type of assistance</label>
+          <select id="assistance" name="assistance" className="input"><option>Full development</option><option>Prototype</option><option>Consulting</option><option>Mentoring</option><option>Deployment help</option></select>
+        </div>
+        <div className="sm:col-span-2"><label className="label" htmlFor="notes">Additional information</label><textarea id="notes" name="notes" rows={3} className="input" /></div>
+        {turnstileSiteKey && <div className="cf-turnstile sm:col-span-2" data-sitekey={turnstileSiteKey} />}
+      </Bento>
+
+      <div className="flex flex-col gap-5">
+        <Bento solid className="flex flex-1 flex-col justify-between">
+          <div>
+            <p className="eyebrow !text-paper/75">What happens next</p>
+            <ol className="mt-4 space-y-2 text-sm text-paper/90">
+              <li>1. We review your request.</li>
+              <li>2. We discuss scope privately.</li>
+              <li>3. You receive a written quotation.</li>
+            </ol>
+          </div>
+          <button type="submit" disabled={status === "sending"} className="mt-8 rounded-full bg-paper px-5 py-3 text-sm font-medium text-editorial disabled:opacity-60">
+            {status === "sending" ? "Sending…" : "Submit request"}
+          </button>
+        </Bento>
+        {message && (
+          <div role="status" className={`rounded-bento border p-4 text-sm ${status === "sent" ? "border-editorial bg-editorial-wash text-editorial-deep" : "border-line bg-paper text-ink"}`}>{message}</div>
+        )}
+      </div>
+    </form>
+    </>
+  );
+}

@@ -1,0 +1,14 @@
+const fs=require('node:fs');
+const path='src/components/site/StoryHome.tsx';
+let source=fs.readFileSync(path,'utf8');
+source='import { StudioField } from "./StudioField";\n'+source;
+source=source.replace('<section className="research-story">','<section className="research-story"><StudioField kind="data"/>');
+source=source.replace('<section className="services-story">','<section className="services-story"><StudioField kind="topology"/>');
+source=source.replace('<section className="studio-close">','<section className="studio-close"><StudioField kind="clouds"/>');
+fs.writeFileSync(path,source);
+const journey='src/components/site/BuildJourney.tsx';
+source=fs.readFileSync(journey,'utf8').replace('import Link from "next/link";','import Link from "next/link";\nimport { StudioField } from "./StudioField";');
+source=source.replace('<div className="journey-window" key={chapter.title}>','<div className="journey-window"><StudioField kind="topology"/>');
+source=source.replace('className="journey-chapter"','className={`journey-chapter ${active===i?"is-active":""}`}');
+source=source.replace('const line=window.innerHeight*.52','const line=window.innerHeight*.38');
+fs.writeFileSync(journey,source);
