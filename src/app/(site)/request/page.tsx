@@ -12,7 +12,7 @@ export default function RequestPage() {
         <h1 className="h-display mt-3">Request a project</h1>
         <p className="mt-4 max-w-xl text-mute">Tell us what you want to build. The more detail you give, the more accurate the quotation.</p>
       </div>
-      <RequestForm turnstileSiteKey={process.env["NEXT_PUBLIC_TURNSTILE_SITE_KEY".toString()] || ""} />
+      <RequestForm turnstileSiteKey={process.env.TURNSTILE_SITE_KEY || process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || ""} />
     </div>
   );
 }

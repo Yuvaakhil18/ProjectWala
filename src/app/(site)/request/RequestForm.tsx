@@ -8,7 +8,12 @@ type Errors = Partial<Record<"name" | "email" | "title" | "description", string>
 
 type TurnstileWindow = Window & {
   turnstile?: {
-    render: (element: HTMLElement, options: { sitekey: string }) => string;
+    render: (element: HTMLElement, options: {
+      sitekey: string;
+      callback: (token: string) => void;
+      "expired-callback": () => void;
+      "error-callback": () => void;
+    }) => string;
     reset: (id: string) => void;
     remove: (id: string) => void;
   };
@@ -18,10 +23,17 @@ export function RequestForm({ turnstileSiteKey }: { turnstileSiteKey: string }) 
   const widgetElement = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string>();
   const [scriptReady, setScriptReady] = useState(false);
+  const [verificationToken, setVerificationToken] = useState("");
+  const [verificationError, setVerificationError] = useState("");
   useEffect(() => {
     const turnstile = (window as TurnstileWindow).turnstile;
     if (!scriptReady || !turnstile || !widgetElement.current || !turnstileSiteKey) return;
-    const id = turnstile.render(widgetElement.current, { sitekey: turnstileSiteKey });
+    const id = turnstile.render(widgetElement.current, {
+      sitekey: turnstileSiteKey,
+      callback: token => { setVerificationToken(token); setVerificationError(""); },
+      "expired-callback": () => setVerificationToken(""),
+      "error-callback": () => { setVerificationToken(""); setVerificationError("Security verification could not load. Refresh the page and try again."); },
+    });
     widgetId.current = id;
     return () => {
       turnstile.remove(id);
@@ -52,6 +64,12 @@ export function RequestForm({ turnstileSiteKey }: { turnstileSiteKey: string }) 
     const e = validate(data);
     setErrors(e);
     if (Object.keys(e).length) return;
+    if (!turnstileSiteKey || !verificationToken) {
+      setStatus("error");
+      setMessage(turnstileSiteKey ? "Please complete the security check before submitting." : "Online requests are temporarily unavailable. Please email projectwala45@gmail.com.");
+      return;
+    }
+    data.set("cf-turnstile-response", verificationToken);
 
     setStatus("sending");
     try {
@@ -79,6 +97,7 @@ export function RequestForm({ turnstileSiteKey }: { turnstileSiteKey: string }) 
       setStatus("error");
       setMessage("We couldn’t send your request. Please try again or email projectwala45@gmail.com.");
     } finally {
+      setVerificationToken("");
       if (widgetId.current) (window as TurnstileWindow).turnstile?.reset(widgetId.current);
     }
   }
@@ -87,7 +106,7 @@ export function RequestForm({ turnstileSiteKey }: { turnstileSiteKey: string }) 
 
   return (
     <>
-    {turnstileSiteKey && <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" strategy="afterInteractive" onReady={() => setScriptReady(true)} />}
+    {turnstileSiteKey && <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" strategy="afterInteractive" onReady={() => setScriptReady(true)} onError={() => setVerificationError("Security verification could not load. Refresh the page and try again.")} />}
     <form onSubmit={onSubmit} noValidate className="grid gap-5 md:grid-cols-3" aria-label="Project request">
       <Bento className="md:col-span-2 grid gap-5 sm:grid-cols-2">
         <div><label className="label" htmlFor="name">Name *</label><input id="name" name="name" className="input" autoComplete="name" />{field("name")}</div>
@@ -108,6 +127,7 @@ export function RequestForm({ turnstileSiteKey }: { turnstileSiteKey: string }) 
         </div>
         <div className="sm:col-span-2"><label className="label" htmlFor="notes">Additional information</label><textarea id="notes" name="notes" rows={3} className="input" /></div>
         {turnstileSiteKey && <div ref={widgetElement} className="sm:col-span-2" />}
+        {verificationError && <p role="alert" className="sm:col-span-2 text-sm text-editorial-deep">{verificationError}</p>}
       </Bento>
 
       <div className="flex flex-col gap-5">
