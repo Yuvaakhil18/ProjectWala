@@ -120,7 +120,7 @@ export function RequestForm({ turnstileSiteKey }: { turnstileSiteKey: string }) 
         <div className="sm:col-span-2"><label className="label" htmlFor="features">Required features</label><textarea id="features" name="features" rows={3} className="input" placeholder="e.g. login, dashboard, file upload" /></div>
         <div><label className="label" htmlFor="technologies">Preferred technologies</label><input id="technologies" name="technologies" className="input" /></div>
         <div><label className="label" htmlFor="budget">Budget range</label>
-          <select id="budget" name="budget" className="input"><option>Under $500</option><option>$500–$1,000</option><option>$1,000–$3,000</option><option>$3,000+</option><option>Not sure yet</option></select>
+          <select id="budget" name="budget" className="input"><option>Under ₹40,000</option><option>₹40,000–₹80,000</option><option>₹80,000–₹2,50,000</option><option>₹2,50,000+</option><option>Not sure yet</option></select>
         </div>
         <div><label className="label" htmlFor="assistance">Type of assistance</label>
           <select id="assistance" name="assistance" className="input"><option>Full development</option><option>Prototype</option><option>Consulting</option><option>Mentoring</option><option>Deployment help</option></select>
