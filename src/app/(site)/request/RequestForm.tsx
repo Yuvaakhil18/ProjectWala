@@ -60,12 +60,18 @@ export function RequestForm({ turnstileSiteKey }: { turnstileSiteKey: string }) 
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(Object.fromEntries(data.entries())),
       });
-      if (res.status === 503) {
+      if (!res.ok) {
+        const result = await res.json().catch(() => ({})) as { message?: string };
+        const messages: Record<string, string> = {
+          spam_check_failed: "The security check failed. Please complete it again and retry.",
+          origin_mismatch: "Please refresh this page and try again.",
+          "Please check your details.": "Please check your name, email, title and description.",
+          "Email service is not configured.": "Online requests are temporarily unavailable. Please email projectwala45@gmail.com.",
+        };
         setStatus("error");
-        setMessage("Online requests are temporarily unavailable. Please email projectwala45@gmail.com.");
+        setMessage(messages[result.message || ""] || `We couldn’t send your request (error ${res.status}). Please try again or email projectwala45@gmail.com.`);
         return;
       }
-      if (!res.ok) throw new Error(`Request failed (${res.status})`);
       setStatus("sent");
       setMessage("Thanks. We’ll review your request and reply within two working days.");
       form.reset();
