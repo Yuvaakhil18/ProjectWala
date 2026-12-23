@@ -34,6 +34,10 @@ export async function POST(request: Request) {
   const { GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN, TURNSTILE_SECRET_KEY } = process.env;
   if (!GMAIL_CLIENT_ID || !GMAIL_CLIENT_SECRET || !GMAIL_REFRESH_TOKEN ||
       (process.env.NODE_ENV === "production" && !TURNSTILE_SECRET_KEY)) {
+    const missing = ["GMAIL_CLIENT_ID", "GMAIL_CLIENT_SECRET", "GMAIL_REFRESH_TOKEN",
+      ...(process.env.NODE_ENV === "production" ? ["TURNSTILE_SECRET_KEY"] : [])]
+      .filter(name => !process.env[name]);
+    console.error("ProjectWala missing environment variables", missing);
     return response("Email service is not configured.", 503);
   }
   const origin = request.headers.get("origin");

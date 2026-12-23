@@ -60,6 +60,11 @@ export function RequestForm({ turnstileSiteKey }: { turnstileSiteKey: string }) 
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(Object.fromEntries(data.entries())),
       });
+      if (res.status === 503) {
+        setStatus("error");
+        setMessage("Online requests are temporarily unavailable. Please email projectwala45@gmail.com.");
+        return;
+      }
       if (!res.ok) throw new Error(`Request failed (${res.status})`);
       setStatus("sent");
       setMessage("Thanks. We’ll review your request and reply within two working days.");
