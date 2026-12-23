@@ -2,6 +2,7 @@ import { Eyebrow } from "@/components/ui/Bento";
 import { RequestForm } from "./RequestForm";
 
 export const metadata = { title: "Request a project — ProjectWala" };
+export const dynamic = "force-dynamic";
 
 export default function RequestPage() {
   return (
@@ -11,7 +12,7 @@ export default function RequestPage() {
         <h1 className="h-display mt-3">Request a project</h1>
         <p className="mt-4 max-w-xl text-mute">Tell us what you want to build. The more detail you give, the more accurate the quotation.</p>
       </div>
-      <RequestForm />
+      <RequestForm turnstileSiteKey={process.env["NEXT_PUBLIC_TURNSTILE_SITE_KEY".toString()] || ""} />
     </div>
   );
 }

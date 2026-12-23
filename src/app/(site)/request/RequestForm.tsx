@@ -1,17 +1,33 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import Script from "next/script";
 import { Bento } from "@/components/ui/Bento";
 
 type Errors = Partial<Record<"name" | "email" | "title" | "description", string>>;
 
-const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
-function resetSpamCheck() {
-  (window as Window & { turnstile?: { reset: () => void } }).turnstile?.reset();
-}
+type TurnstileWindow = Window & {
+  turnstile?: {
+    render: (element: HTMLElement, options: { sitekey: string }) => string;
+    reset: (id: string) => void;
+    remove: (id: string) => void;
+  };
+};
 
-export function RequestForm() {
+export function RequestForm({ turnstileSiteKey }: { turnstileSiteKey: string }) {
+  const widgetElement = useRef<HTMLDivElement>(null);
+  const widgetId = useRef<string>();
+  const [scriptReady, setScriptReady] = useState(false);
+  useEffect(() => {
+    const turnstile = (window as TurnstileWindow).turnstile;
+    if (!scriptReady || !turnstile || !widgetElement.current || !turnstileSiteKey) return;
+    const id = turnstile.render(widgetElement.current, { sitekey: turnstileSiteKey });
+    widgetId.current = id;
+    return () => {
+      turnstile.remove(id);
+      widgetId.current = undefined;
+    };
+  }, [scriptReady, turnstileSiteKey]);
   const [errors, setErrors] = useState<Errors>({});
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [message, setMessage] = useState("");
@@ -52,7 +68,7 @@ export function RequestForm() {
       setStatus("error");
       setMessage("We couldn’t send your request. Please try again or email projectwala45@gmail.com.");
     } finally {
-      resetSpamCheck();
+      if (widgetId.current) (window as TurnstileWindow).turnstile?.reset(widgetId.current);
     }
   }
 
@@ -60,7 +76,7 @@ export function RequestForm() {
 
   return (
     <>
-    {turnstileSiteKey && <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js" strategy="afterInteractive" />}
+    {turnstileSiteKey && <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" strategy="afterInteractive" onReady={() => setScriptReady(true)} />}
     <form onSubmit={onSubmit} noValidate className="grid gap-5 md:grid-cols-3" aria-label="Project request">
       <Bento className="md:col-span-2 grid gap-5 sm:grid-cols-2">
         <div><label className="label" htmlFor="name">Name *</label><input id="name" name="name" className="input" autoComplete="name" />{field("name")}</div>
@@ -80,7 +96,7 @@ export function RequestForm() {
           <select id="assistance" name="assistance" className="input"><option>Full development</option><option>Prototype</option><option>Consulting</option><option>Mentoring</option><option>Deployment help</option></select>
         </div>
         <div className="sm:col-span-2"><label className="label" htmlFor="notes">Additional information</label><textarea id="notes" name="notes" rows={3} className="input" /></div>
-        {turnstileSiteKey && <div className="cf-turnstile sm:col-span-2" data-sitekey={turnstileSiteKey} />}
+        {turnstileSiteKey && <div ref={widgetElement} className="sm:col-span-2" />}
       </Bento>
 
       <div className="flex flex-col gap-5">
